@@ -1,0 +1,25 @@
+name: Refresh public bid counts
+on:
+  schedule:
+    - cron: '39 11 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: public-snapshot
+jobs:
+  publish:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 refresh.py
+      - name: Save only the aggregate CSV
+        run: |
+          git config user.name "Leaddi Data"
+          git config user.email "hello@leaddi.com"
+          git add -- federal-bids.csv
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh federal bid counts by trade and work location'
+            git push
+          fi
